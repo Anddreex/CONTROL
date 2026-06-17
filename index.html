@@ -1264,8 +1264,9 @@ async function loadSPSites() {
     background: rgba(0,0,0,0.8);
     backdrop-filter: blur(4px);
     display: none;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
+    padding-top: 6vh;
     z-index: 3000;
   }
   .user-modal.show { display: flex; }
@@ -1419,8 +1420,11 @@ async function loadSPSites() {
       </div>
       <div class="form-row">
         <label>Tipo Documental</label>
-        <input type="text" id="client-tipo" class="user-input" placeholder="Ej:Comprobante de egreso" style="text-align: left; margin-bottom: 0;">
+        <select id="client-tipo" class="user-input" style="text-align: left; margin-bottom: 0; background: var(--surface3); color: var(--text); width: 100%;">
+          <option value="">Selecciona un Tipo Documental</option>
+        </select>
       </div>
+      <div id="tipo-doc-count" style="font-size:10px;color:var(--text3);font-family:'Space Mono',monospace;margin-top:-6px;margin-bottom:4px;"></div>
       <div class="form-row">
         <label>Periodo</label>
         <input type="text" id="client-periodo" class="user-input" placeholder="Ej:2024" style="text-align: left; margin-bottom: 0;">
@@ -3115,6 +3119,44 @@ async function loadSPSiteDrives(siteId) {
 
 
 
+// --- TIPOS DOCUMENTALES POR PROCESO (lista genérica para todos) ---
+const TIPOS_DOCUMENTALES = [
+  "Causaciones costos y gastos",
+  "Causaciones costos y gastos pago cero",
+  "Comprobantes de anticipo",
+  "Comprobantes de egreso",
+  "Comprobantes de ingreso",
+  "Comprobantes de notas bancarias",
+  "Comprobantes de traslado de fondos",
+  "Conciliaciones bancarias",
+  "Documentos equivalentes a factura",
+  "Facturas de compra",
+  "Facturas de venta",
+  "Facturas de venta ZF",
+  "Listados de pagos",
+  "Notas de contabilidad",
+  "Notas crédito",
+  "Notas débito"
+];
+
+function updateTipoDocumental() {
+  const select = document.getElementById('client-tipo');
+  const currentVal = select.value;
+  select.innerHTML = '<option value="">Selecciona un Tipo Documental</option>';
+  TIPOS_DOCUMENTALES.forEach(t => {
+    const opt = document.createElement('option');
+    opt.value = t;
+    opt.textContent = t;
+    select.appendChild(opt);
+  });
+  if (currentVal) {
+    const exists = Array.from(select.options).some(o => o.value === currentVal);
+    if (exists) select.value = currentVal;
+  }
+  const count = document.getElementById('tipo-doc-count');
+  if (count) count.textContent = TIPOS_DOCUMENTALES.length + ' tipos disponibles';
+}
+
 // --- LÓGICA DEL FORMULARIO DE CLIENTE ---
 // --- LÓGICA DEL FORMULARIO DE CLIENTE ---
 const btnClientOpen   = document.getElementById('btn-client-data');
@@ -3134,14 +3176,22 @@ if (btnClientOpen) {
       // 2. Llenar los campos del formulario con los datos guardados
       if (document.getElementById('client-empresa')) document.getElementById('client-empresa').value = currentDocMetadata.empresa || '';
       if (document.getElementById('client-proceso')) document.getElementById('client-proceso').value = currentDocMetadata.proceso || '';
-      if (document.getElementById('client-tipo'))    document.getElementById('client-tipo').value    = currentDocMetadata.tipo || '';
       if (document.getElementById('client-periodo')) document.getElementById('client-periodo').value = currentDocMetadata.periodo || '';
     }
     
-    // 3. Mostrar el modal
+    // 3. Actualizar lista de tipos documentales y restaurar selección guardada
+    updateTipoDocumental();
+    if (savedMetadata && currentDocMetadata.tipo) {
+      document.getElementById('client-tipo').value = currentDocMetadata.tipo;
+    }
+    
+    // 4. Mostrar el modal
     if (clientModal) clientModal.classList.add('show');
   });
 }
+
+// Actualizar tipos documentales cuando cambie el proceso
+document.getElementById('client-proceso').addEventListener('change', updateTipoDocumental);
 
 // Cerrar modal (Esto se queda igual)
 const closeClientModal = () => {
@@ -3167,6 +3217,7 @@ if (btnClientSave) {
 
 // Cargar metadatos guardados al iniciar la página
 window.addEventListener('DOMContentLoaded', () => {
+  updateTipoDocumental();
   const savedMetadata = localStorage.getItem('pdfSplitterMetadata');
   if (savedMetadata) {
     currentDocMetadata = JSON.parse(savedMetadata);
@@ -3174,8 +3225,9 @@ window.addEventListener('DOMContentLoaded', () => {
     // Llenar los inputs del formulario con los datos guardados
     if (document.getElementById('client-empresa')) document.getElementById('client-empresa').value = currentDocMetadata.empresa || '';
     if (document.getElementById('client-proceso')) document.getElementById('client-proceso').value = currentDocMetadata.proceso || '';
-    if (document.getElementById('client-tipo'))    document.getElementById('client-tipo').value    = currentDocMetadata.tipo || '';
     if (document.getElementById('client-periodo')) document.getElementById('client-periodo').value = currentDocMetadata.periodo || '';
+    // Restaurar tipo documental después de updateTipoDocumental
+    if (document.getElementById('client-tipo')) document.getElementById('client-tipo').value = currentDocMetadata.tipo || '';
   }
 });
 
@@ -3345,3 +3397,4 @@ document.getElementById('btn-new-folder').onclick = createSPFolder;
 
 </body>
 </html>
+
